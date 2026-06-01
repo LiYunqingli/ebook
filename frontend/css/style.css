@@ -1,0 +1,190 @@
+/* ═══════════════════════════════════════
+   style.css  —  全局基础样式
+   ═══════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=Noto+Sans+SC:wght@400;500;600&display=swap');
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+    font-family: "Noto Serif SC", "Songti SC", serif;
+    margin: 0;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ── 通用按钮 ── */
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    font-family: inherit;
+    transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 16px var(--shadow);
+    white-space: nowrap;
+}
+
+.button.secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    box-shadow: none;
+}
+
+.button:hover { opacity: 0.88; }
+.button:active { transform: translateY(1px); }
+.button:disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+
+/* ── 容器 ── */
+.container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+}
+
+/* ── 导航栏 ── */
+.navbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 0 28px;
+    flex-wrap: wrap;
+}
+
+.brand {
+    font-size: 26px;
+    letter-spacing: 0.5px;
+    color: var(--accent);
+}
+
+/* ── 书架网格 ── */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 18px;
+}
+
+/* ── 书卡 ── */
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 16px;
+    box-shadow: 0 4px 18px var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    cursor: pointer;
+}
+
+.card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px var(--shadow);
+}
+
+.card .title {
+    font-family: "Noto Serif SC", serif;
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.card .meta {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ── 工具栏 ── */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+/* ── 表单 ── */
+.form {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    display: grid;
+    gap: 16px;
+    box-shadow: 0 4px 18px var(--shadow);
+    max-width: 440px;
+}
+
+label {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+input, textarea, select {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+}
+
+input:focus, textarea:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(194, 91, 43, 0.12);
+}
+
+textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+/* ── 提示文字 ── */
+.notice {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* ── 响应式 ── */
+@media (max-width: 600px) {
+    .navbar { flex-direction: column; align-items: flex-start; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .container { padding: 18px 14px 64px; }
+    .form { padding: 20px 16px; }
+}
+
+@media (max-width: 360px) {
+    .grid { grid-template-columns: 1fr; }
+}

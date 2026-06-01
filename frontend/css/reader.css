@@ -1,0 +1,264 @@
+/* ═══════════════════════════════════════
+   reader.css  —  阅读器专属样式
+   ═══════════════════════════════════════ */
+
+/* ---------- 隐藏滚动条 ---------- */
+.scrollbar-hide { scrollbar-width: none; }
+.scrollbar-hide::-webkit-scrollbar { width: 0; height: 0; }
+[data-chapter-list]::-webkit-scrollbar { width: 0; }
+[data-chapter-list] { scrollbar-width: none; }
+
+/* ---------- safe-area for iPhone ---------- */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 12px); }
+
+/* ---------- 章节列表项 ---------- */
+.reader-chapter-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 9px 16px;
+    font-size: 14px;
+    line-height: 1.5;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--text, #2c241c);
+    transition: background 0.15s, color 0.15s;
+}
+.reader-chapter-item:hover {
+    background: rgba(194, 91, 43, 0.08);
+}
+.reader-chapter-item.active {
+    background: rgba(194, 91, 43, 0.12);
+    color: #c25b2b;
+    font-weight: 600;
+    position: relative;
+}
+.reader-chapter-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 4px; bottom: 4px;
+    width: 3px;
+    border-radius: 999px;
+    background: #c25b2b;
+}
+
+[data-theme="dark"] .reader-chapter-item { color: #f2e8dd; }
+[data-theme="dark"] .reader-chapter-item:hover { background: rgba(228,126,79,0.1); }
+[data-theme="dark"] .reader-chapter-item.active { background: rgba(228,126,79,0.15); color: #e47e4f; }
+[data-theme="dark"] .reader-chapter-item.active::before { background: #e47e4f; }
+
+/* ═══════════════════════════════════════
+   翻书模式  —  叠纸拖拽翻页
+   ═══════════════════════════════════════ */
+.page-view {
+    display: none;
+    position: relative;
+    overflow: hidden;
+    background: inherit;
+}
+
+/* 双 sheet：back 在下层，front 在上层可拖拽 */
+.page-sheet {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: inherit;
+}
+.page-sheet--back {
+    z-index: 1;
+}
+.page-sheet--front {
+    z-index: 2;
+    /* 拖拽中无过渡，松手提交/回弹时才加 transition */
+}
+
+/* 松手后提交/回弹的过渡 */
+.page-sheet--animating {
+    transition: transform 0.32s cubic-bezier(0.20, 0.00, 0.00, 1.00);
+}
+
+/* 拖拽时 front sheet 的侧边阴影（JS 切换方向 class） */
+.page-sheet--front.page-drag-left {
+    box-shadow: -8px 0 28px rgba(0,0,0,0.13);
+}
+.page-sheet--front.page-drag-right {
+    box-shadow: 8px 0 28px rgba(0,0,0,0.13);
+}
+[data-theme="dark"] .page-sheet--front.page-drag-left,
+[data-theme="dark"] .page-sheet--front.page-drag-right {
+    box-shadow: -8px 0 32px rgba(0,0,0,0.45);
+}
+
+body.page-mode [data-content]  { display: none; }
+body.page-mode .page-view      { display: block; }
+body.page-mode .gesture-hint   { display: block !important; }
+
+/* 翻页模式 → 全屏沉浸，容器不留外边距 */
+body.page-mode .reader-layout  { padding: 0 !important; }
+body.page-mode .reader-main    { padding: 0 !important; }
+body.page-mode .reader-article {
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: none !important;
+}
+body.page-mode .reader-article-title,
+body.page-mode [data-content],
+body.page-mode .gesture-hint    { display: none !important; }
+body.page-mode .reader-sidebar  { display: none !important; }
+
+/* 顶/底栏浮在翻页画面上方 */
+body.page-mode .reader-topbar,
+body.page-mode .reader-bottombar {
+    background: rgba(255,253,249,0.78) !important;
+    backdrop-filter: blur(14px);
+}
+[data-theme="dark"] body.page-mode .reader-topbar,
+[data-theme="dark"] body.page-mode .reader-bottombar {
+    background: rgba(29,23,18,0.85) !important;
+}
+
+/* 翻页画布铺满视口 */
+body.page-mode .page-view {
+    height: 100vh;
+    height: 100dvh;
+}
+/* 画布内部保留舒适的阅读内边距 */
+body.page-mode .page-sheet {
+    padding: 5vh 2rem 3vh 2rem;
+}
+
+@media (max-width: 768px) {
+    body.page-mode .page-view {
+        height: 100vh;
+        height: 100dvh;
+    }
+    body.page-mode .page-sheet {
+        padding: 16px 20px 24px 20px;
+    }
+    body.page-mode .reader-topbar {
+        background: rgba(255,253,249,0.55) !important;
+    }
+    [data-theme="dark"] body.page-mode .reader-topbar {
+        background: rgba(29,23,18,0.65) !important;
+    }
+}
+
+/* ---------- 阅读模式 active 按钮 ---------- */
+.mode-btn.active {
+    background: #c25b2b;
+    color: #fff !important;
+}
+[data-theme="dark"] .mode-btn.active {
+    background: #e47e4f;
+}
+
+/* ---------- 沉浸阅读 controls-hidden ---------- */
+.reader-topbar  { transition: transform 0.28s ease, opacity 0.28s ease; }
+.reader-bottombar { transition: transform 0.28s ease, opacity 0.28s ease; }
+
+body.controls-hidden .reader-topbar {
+    transform: translateY(-110%);
+    opacity: 0;
+    pointer-events: none;
+}
+body.controls-hidden .reader-bottombar {
+    transform: translateY(110%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- 手机端正文区留白 ---------- */
+@media (max-width: 768px) {
+    .reader-main {
+        padding-top: 56px;
+        padding-bottom: 80px;
+    }
+    .reader-article {
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        box-shadow: none !important;
+        max-width: none !important;
+        padding: 18px 16px 32px !important;
+        font-size: 18px !important;
+    }
+    .reader-article-title {
+        font-size: 18px !important;
+        margin-bottom: 14px !important;
+        padding-bottom: 12px !important;
+    }
+    .page-view {
+        height: calc(100vh - 148px);
+    }
+}
+
+/* ---------- 桌面端正文区留白 ---------- */
+@media (min-width: 769px) {
+    .reader-layout {
+        padding-top: calc(3.5rem + 16px);
+    }
+    .reader-article {
+        min-height: calc(100vh - 7rem);
+    }
+}
+
+/* ---------- 阅读内容段落 ---------- */
+/*
+ * --para-indent 由内联脚本 applyIndent() 注入到 :root。
+ * 默认值 2em（初始化前的兜底）。
+ */
+:root { --para-indent: 2em; }
+
+[data-content] p, .page-sheet p {
+    margin: 0 0 0.75em;
+    text-indent: var(--para-indent);
+}
+
+/* ---------- 自定义背景主题覆盖 ---------- */
+.reader-article {
+    transition: background 0.3s, color 0.3s;
+}
+
+/* ---------- 按钮 disabled ---------- */
+button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* ---------- 阅读器底栏内容安全区 ---------- */
+.reader-bottombar {
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+/* ---------- 滚动模式：自动拼接下一章的分隔符 ---------- */
+.appended-chapter {
+    margin-top: 2.5em;
+    padding-top: 1.5em;
+    border-top: 1px dashed var(--border-color, #e2d6c6);
+}
+
+.appended-chapter-title {
+    font-size: 1.3em;
+    font-weight: 700;
+    margin-bottom: 0.85em;
+    text-align: center;
+    letter-spacing: 0.05em;
+}
+
+.appended-chapter-loading {
+    text-align: center;
+    padding: 1.2em 0;
+    font-size: 0.85em;
+    color: var(--muted, #a19484);
+    animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50%      { opacity: 1; }
+}

@@ -1,0 +1,16 @@
+# Local / environment-specific files
+.user.ini
+
+# App secrets / local config
+backend/config.php
+
+# Runtime storage (uploads/temp)
+backend/storage/
+
+# Local tooling artifacts
+frontend/.workbuddy/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.vscode/

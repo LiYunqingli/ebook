@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>登录 · 电子书馆</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/color.css" />
+    <link rel="stylesheet" href="css/style.css" />
+    <style>body { background: var(--bg); color: var(--text); }</style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center px-4">
+    <div class="w-full max-w-md">
+        <!-- Logo 区 -->
+        <div class="text-center mb-8">
+            <h1 class="brand text-3xl mb-2">电子书馆</h1>
+            <p class="notice">请使用配置账号登录。</p>
+        </div>
+
+        <!-- 登录表单 -->
+        <form class="form w-full max-w-none" data-login-form>
+            <label>
+                用户名
+                <input name="username" autocomplete="username" required />
+            </label>
+            <label>
+                密码
+                <input type="password" name="password" autocomplete="current-password" required />
+            </label>
+            <button class="button w-full mt-2" type="submit">登 录</button>
+            <p class="notice text-center" data-status></p>
+        </form>
+    </div>
+
+    <script type="module" src="js/login.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>阅读器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: ['selector', '[data-theme="dark"]'],
+            theme: {
+                extend: {
+                    colors: {
+                        paper:   { DEFAULT: '#fffdf9', dark: '#1d1712' },
+                        ink:     { DEFAULT: '#2a2119', dark: '#f2e8dd' },
+                        cream:   { DEFAULT: '#f6f3ee', dark: '#181410' },
+                        caramel: { DEFAULT: '#fbf8f3', dark: '#231b14' },
+                        border:  { DEFAULT: '#e2d6c6', dark: '#3b2f25' },
+                        accent:  { DEFAULT: '#c25b2b', dark: '#e47e4f' },
+                        muted:   { DEFAULT: '#6c5c4d', dark: '#b9a998' },
+                    },
+                    fontFamily: {
+                        serif:  ['"Noto Serif SC"', 'Georgia', 'serif'],
+                        sans:   ['"Noto Sans SC"', 'system-ui', 'sans-serif'],
+                    },
+                    transitionProperty: {
+                        'slide': 'transform, opacity',
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/color.css" />
+    <link rel="stylesheet" href="css/reader.css" />
+</head>
+
+<body class="bg-cream dark:bg-[#181410] text-ink dark:text-[#f2e8dd] font-sans transition-colors duration-200" data-theme="light">
+
+<!-- ╔══════════════════════════════════════════════╗
+     ║  手机端目录抽屉  (drawer-catalog)             ║
+     ╚══════════════════════════════════════════════╝ -->
+<div id="drawer-overlay"
+     class="fixed inset-0 z-40 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-300 md:hidden"
+     onclick="closeCatalogDrawer()"></div>
+
+<aside id="drawer-catalog"
+       class="fixed top-0 left-0 z-50 h-full w-72 flex flex-col
+              bg-caramel dark:bg-[#231b14]
+              border-r border-border dark:border-[#3b2f25]
+              shadow-2xl
+              translate-x-[-100%] transition-transform duration-300 ease-out
+              md:hidden">
+    <!-- 抽屉顶部 -->
+    <div class="px-4 py-3 border-b border-border dark:border-[#3b2f25]">
+        <div class="flex items-center justify-between mb-2">
+            <h3 class="font-serif text-base font-semibold">目录</h3>
+            <button onclick="closeCatalogDrawer()"
+                    class="w-8 h-8 flex items-center justify-center rounded-full
+                           text-muted dark:text-[#b9a998] hover:bg-border/50 dark:hover:bg-[#3b2f25]/50
+                           transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <p class="text-xs text-muted dark:text-[#b9a998] mb-2" data-sidebar-meta></p>
+        <!-- 搜索框 -->
+        <div class="relative">
+            <svg xmlns="http://www.w3.org/2000/svg"
+                 class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted dark:text-[#b9a998]"
+                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input type="text" id="catalog-search"
+                   placeholder="搜索章节..."
+                   class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-border dark:border-[#3b2f25]
+                              bg-cream dark:bg-[#181410]
+                              text-xs text-ink dark:text-[#f2e8dd]
+                              placeholder:text-muted/50 dark:placeholder:text-[#b9a998]/50
+                              outline-none transition-all
+                              focus:border-accent dark:focus:border-[#e47e4f]
+                              focus:ring-2 focus:ring-accent/15 dark:focus:ring-[#e47e4f]/15" />
+        </div>
+    </div>
+    <!-- 章节列表 -->
+    <div class="flex-1 overflow-y-auto py-2" data-chapter-list></div>
+</aside>
+
+<!-- ╔══════════════════════════════════════════════╗
+     ║  手机端设置面板  (settings-panel)             ║
+     ╚══════════════════════════════════════════════╝ -->
+<div id="settings-overlay"
+     class="fixed inset-0 z-40 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-300 md:hidden"
+     onclick="closeSettingsPanel()"></div>
+
+<div id="settings-panel"
+     class="fixed bottom-0 left-0 right-0 z-50
+            bg-caramel dark:bg-[#231b14]
+            border-t border-border dark:border-[#3b2f25]
+            rounded-t-2xl shadow-2xl
+            translate-y-full transition-transform duration-300 ease-out
+            md:hidden">
+    <div class="w-10 h-1 bg-border dark:bg-[#3b2f25] rounded-full mx-auto mt-3 mb-4"></div>
+
+    <!-- 主题切换 -->
+    <div class="px-5 pb-2">
+        <p class="text-xs text-muted dark:text-[#b9a998] mb-3 font-medium uppercase tracking-wider">背景主题</p>
+        <div class="flex gap-3 mb-5">
+            <button data-bg-theme="light"
+                    class="bg-theme-btn w-12 h-8 rounded-lg border-2 border-border dark:border-[#3b2f25] active:scale-95 transition-transform"
+                    style="background:#fffdf9"
+                    onclick="setBgTheme('light')">
+            </button>
+            <button data-bg-theme="dark"
+                    class="bg-theme-btn w-12 h-8 rounded-lg border-2 border-transparent active:scale-95 transition-transform"
+                    style="background:#1d1712"
+                    onclick="setBgTheme('dark')">
+            </button>
+            <button data-bg-theme="sepia"
+                    class="bg-theme-btn w-12 h-8 rounded-lg border-2 border-transparent active:scale-95 transition-transform"
+                    style="background:#f5ead8"
+                    onclick="setBgTheme('sepia')">
+            </button>
+            <button data-bg-theme="green"
+                    class="bg-theme-btn w-12 h-8 rounded-lg border-2 border-transparent active:scale-95 transition-transform"
+                    style="background:#c7dac5"
+                    onclick="setBgTheme('green')">
+            </button>
+            <button data-bg-theme="gray"
+                    class="bg-theme-btn w-12 h-8 rounded-lg border-2 border-transparent active:scale-95 transition-transform"
+                    style="background:#2b2b2b; color:#e8e8e8"
+                    onclick="setBgTheme('gray')">
+            </button>
+        </div>
+
+        <!-- 字号调节 -->
+        <p class="text-xs text-muted dark:text-[#b9a998] mb-3 font-medium uppercase tracking-wider">字号</p>
+        <div class="flex items-center gap-3 mb-5">
+            <button data-font-minus
+                    class="w-9 h-9 rounded-full border border-border dark:border-[#3b2f25]
+                           flex items-center justify-center text-lg font-medium
+                           hover:bg-border/40 active:scale-95 transition-all">A-</button>
+            <div class="flex-1 h-1.5 bg-border dark:bg-[#3b2f25] rounded-full relative">
+                <div id="font-bar" class="h-full bg-accent dark:bg-[#e47e4f] rounded-full transition-all" style="width:33%"></div>
+            </div>
+            <button data-font-plus
+                    class="w-9 h-9 rounded-full border border-border dark:border-[#3b2f25]
+                           flex items-center justify-center text-lg font-medium
+                           hover:bg-border/40 active:scale-95 transition-all">A+</button>
+        </div>
+
+        <!-- 阅读模式 -->
+        <p class="text-xs text-muted dark:text-[#b9a998] mb-3 font-medium uppercase tracking-wider">翻页模式</p>
+        <div class="flex gap-2 mb-5" data-mode-toggle>
+            <button data-mode="scroll"
+                    class="mode-btn flex-1 py-2 rounded-xl border border-border dark:border-[#3b2f25] text-sm font-medium
+                           hover:bg-border/40 active:scale-95 transition-all">滚动</button>
+            <button data-mode="page"
+                    class="mode-btn flex-1 py-2 rounded-xl border border-border dark:border-[#3b2f25] text-sm font-medium
+                           hover:bg-border/40 active:scale-95 transition-all">翻页</button>
+        </div>
+
+        <!-- 段落缩进 -->
+        <div class="flex items-center justify-between mb-3">
+            <p class="text-xs text-muted dark:text-[#b9a998] font-medium uppercase tracking-wider">段落缩进</p>
+            <!-- 开关 -->
+            <button id="indent-toggle"
+                    onclick="toggleIndent()"
+                    class="relative inline-flex items-center w-11 h-6 rounded-full
+                           transition-colors duration-200 focus:outline-none"
+                    aria-label="切换段落缩进">
+                <span id="indent-toggle-knob"
+                      class="inline-block w-5 h-5 rounded-full bg-white shadow transition-transform duration-200
+                             translate-x-0.5"></span>
+            </button>
+        </div>
+        <!-- 缩进字符数（仅开启时显示） -->
+        <div id="indent-size-row"
+             class="flex items-center gap-3 mb-6 transition-all duration-200">
+            <button onclick="changeIndent(-1)"
+                    class="w-9 h-9 rounded-full border border-border dark:border-[#3b2f25]
+                           flex items-center justify-center text-lg font-medium
+                           hover:bg-border/40 active:scale-95 transition-all">−</button>
+            <div class="flex-1 text-center">
+                <span id="indent-val" class="text-sm font-semibold"></span>
+                <span class="text-xs text-muted dark:text-[#b9a998] ml-1">字符</span>
+            </div>
+            <button onclick="changeIndent(1)"
+                    class="w-9 h-9 rounded-full border border-border dark:border-[#3b2f25]
+                           flex items-center justify-center text-lg font-medium
+                           hover:bg-border/40 active:scale-95 transition-all">+</button>
+        </div>
+    </div>
+</div>
+
+
+<!-- ╔══════════════════════════════════════════════╗
+     ║  阅读器主体                                   ║
+     ╚══════════════════════════════════════════════╝ -->
+<div class="reader-shell min-h-screen flex flex-col">
+
+    <!-- 顶栏 -->
+    <header class="reader-topbar
+                   fixed top-0 left-0 right-0 z-30
+                   bg-caramel/90 dark:bg-[#231b14]/90 backdrop-blur-md
+                   border-b border-border dark:border-[#3b2f25]
+                   transition-transform duration-300"
+            data-reader-topbar>
+        <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+
+            <!-- 左侧：返回 + 标题 -->
+            <div class="flex items-center gap-3 min-w-0">
+                <a data-back href="index.html"
+                   class="flex-none flex items-center gap-1.5 text-sm text-muted dark:text-[#b9a998]
+                          hover:text-ink dark:hover:text-[#f2e8dd] transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span class="hidden sm:inline">返回</span>
+                </a>
+                <div class="min-w-0">
+                    <h2 class="font-serif text-sm font-semibold truncate" data-title>加载中...</h2>
+                    <p class="text-xs text-muted dark:text-[#b9a998] truncate" data-status></p>
+                </div>
+            </div>
+
+            <!-- 桌面端右侧控件 -->
+            <nav class="reader-controls-desktop hidden md:flex items-center gap-2">
+                <div class="mode-toggle flex p-1 rounded-full border border-border dark:border-[#3b2f25] bg-cream dark:bg-[#181410]"
+                     data-mode-toggle>
+                    <button data-mode="scroll"
+                            class="mode-btn px-3 py-1 rounded-full text-sm font-medium transition-all">滚动</button>
+                    <button data-mode="page"
+                            class="mode-btn px-3 py-1 rounded-full text-sm font-medium transition-all">翻页</button>
+                </div>
+                <button data-prev
+                        class="px-3 py-1.5 rounded-full text-sm border border-border dark:border-[#3b2f25]
+                               hover:bg-border/40 dark:hover:bg-[#3b2f25]/40 disabled:opacity-40 transition-all">
+                    ← 上章
+                </button>
+                <button data-next
+                        class="px-3 py-1.5 rounded-full text-sm border border-border dark:border-[#3b2f25]
+                               hover:bg-border/40 dark:hover:bg-[#3b2f25]/40 disabled:opacity-40 transition-all">
+                    下章 →
+                </button>
+                <button data-font-minus
+                        class="w-8 h-8 rounded-full border border-border dark:border-[#3b2f25] text-sm font-semibold
+                               flex items-center justify-center hover:bg-border/40 transition-all">A-</button>
+                <button data-font-plus
+                        class="w-8 h-8 rounded-full border border-border dark:border-[#3b2f25] text-sm font-semibold
+                               flex items-center justify-center hover:bg-border/40 transition-all">A+</button>
+                <button data-theme
+                        class="px-3 py-1.5 rounded-full text-sm font-medium
+                               bg-accent dark:bg-[#e47e4f] text-white hover:opacity-90 transition-all shadow-sm">
+                    主题
+                </button>
+                <a href="index.html"
+                   class="px-3 py-1.5 rounded-full text-sm border border-border dark:border-[#3b2f25]
+                          hover:bg-border/40 dark:hover:bg-[#3b2f25]/40 transition-all">
+                    书架
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 内容区 -->
+    <div class="reader-layout flex-1 flex items-start gap-5
+                max-w-5xl mx-auto w-full
+                px-4 pt-[3.5rem] pb-6
+                md:pt-[4.5rem] md:pb-10">
+
+        <!-- 桌面侧边栏 -->
+        <aside class="reader-sidebar hidden md:flex flex-col
+                      w-64 flex-none sticky top-20
+                      max-h-[calc(100vh-6rem)] overflow-hidden
+                      bg-caramel dark:bg-[#231b14]
+                      border border-border dark:border-[#3b2f25]
+                      rounded-2xl shadow-lg"
+               data-reader-sidebar>
+            <div class="px-4 py-3 border-b border-border dark:border-[#3b2f25]">
+                <div class="flex items-baseline justify-between mb-2">
+                    <h3 class="font-serif text-sm font-semibold">目录</h3>
+                    <span class="text-xs text-muted dark:text-[#b9a998]" data-sidebar-meta></span>
+                </div>
+                <!-- 桌面端目录搜索框 -->
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted dark:text-[#b9a998]"
+                         fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                    <input type="text" id="catalog-search-desktop"
+                           placeholder="搜索章节..."
+                           class="w-full pl-7 pr-2 py-1.5 rounded-lg border border-border dark:border-[#3b2f25]
+                                      bg-cream dark:bg-[#181410]
+                                      text-xs text-ink dark:text-[#f2e8dd]
+                                      placeholder:text-muted/50 dark:placeholder:text-[#b9a998]/50
+                                      outline-none transition-all
+                                      focus:border-accent dark:focus:border-[#e47e4f]
+                                      focus:ring-2 focus:ring-accent/15 dark:focus:ring-[#e47e4f]/15" />
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto py-2 scrollbar-hide" data-chapter-list></div>
+        </aside>
+
+        <!-- 阅读主区 -->
+        <main class="reader-main flex-1 min-w-0 flex justify-center">
+            <article class="reader-article w-full max-w-2xl
+                            bg-paper dark:bg-[#1d1712]
+                            text-ink dark:text-[#f2e8dd]
+                            rounded-2xl shadow-xl
+                            border border-border dark:border-[#3b2f25]
+                            px-6 py-8 md:px-10 md:py-10
+                            font-serif text-xl leading-relaxed
+                            md:block"
+                     data-article>
+                <h2 class="reader-article-title font-serif text-2xl font-semibold mb-6
+                           pb-4 border-b border-border dark:border-[#3b2f25]"
+                    data-title>加载中...</h2>
+                <div data-content></div>
+                <div class="page-view" data-page-view>
+                    <div class="page-sheet page-sheet--back" data-sheet-back></div>
+                    <div class="page-sheet page-sheet--front" data-sheet-front></div>
+                </div>
+                <p class="notice gesture-hint text-center text-sm text-muted dark:text-[#b9a998] mt-5 hidden"
+                   data-gesture-hint>左右滑动翻页</p>
+            </article>
+        </main>
+    </div>
+
+
+    <!-- ══════ 手机端底部工具栏 ══════ -->
+    <footer class="reader-bottombar
+                   fixed bottom-0 left-0 right-0 z-30
+                   bg-caramel/95 dark:bg-[#231b14]/95 backdrop-blur-md
+                   border-t border-border dark:border-[#3b2f25]
+                   transition-transform duration-300
+                   md:hidden"
+            data-reader-bottombar>
+
+        <!-- 进度条 -->
+        <div class="h-0.5 bg-border dark:bg-[#3b2f25]">
+            <div id="reading-progress" class="h-full bg-accent dark:bg-[#e47e4f] transition-all duration-300" style="width:0%"></div>
+        </div>
+
+        <div class="flex items-center justify-around px-2 py-2 pb-safe">
+
+            <!-- 目录 -->
+            <button onclick="openCatalogDrawer()"
+                    class="mobile-tool-btn flex flex-col items-center gap-1 px-3 py-1.5
+                           text-muted dark:text-[#b9a998] hover:text-ink dark:hover:text-[#f2e8dd]
+                           active:scale-90 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                          d="M4 6h16M4 10h16M4 14h10"/>
+                </svg>
+                <span class="text-[10px] font-medium">目录</span>
+            </button>
+
+            <!-- 上一章 -->
+            <button data-prev
+                    class="mobile-tool-btn flex flex-col items-center gap-1 px-3 py-1.5
+                           text-muted dark:text-[#b9a998] hover:text-ink dark:hover:text-[#f2e8dd]
+                           active:scale-90 disabled:opacity-30 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 19l-7-7 7-7"/>
+                </svg>
+                <span class="text-[10px] font-medium">上章</span>
+            </button>
+
+            <!-- 中间大按钮（暗/亮主题）-->
+            <button data-theme
+                    class="flex flex-col items-center gap-1 px-4 py-2 rounded-2xl
+                           bg-accent dark:bg-[#e47e4f] text-white
+                           shadow-lg shadow-accent/30 dark:shadow-[#e47e4f]/30
+                           active:scale-90 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                          d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m14.31-6.36-.71.71M6.06 17.64l-.71.71m12.02 0-.71-.71M6.06 6.35l-.71-.71M12 7a5 5 0 1 0 0 10A5 5 0 0 0 12 7z"/>
+                </svg>
+                <span class="text-[10px] font-semibold">主题</span>
+            </button>
+
+            <!-- 下一章 -->
+            <button data-next
+                    class="mobile-tool-btn flex flex-col items-center gap-1 px-3 py-1.5
+                           text-muted dark:text-[#b9a998] hover:text-ink dark:hover:text-[#f2e8dd]
+                           active:scale-90 disabled:opacity-30 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5l7 7-7 7"/>
+                </svg>
+                <span class="text-[10px] font-medium">下章</span>
+            </button>
+
+            <!-- 设置 -->
+            <button onclick="openSettingsPanel()"
+                    class="mobile-tool-btn flex flex-col items-center gap-1 px-3 py-1.5
+                           text-muted dark:text-[#b9a998] hover:text-ink dark:hover:text-[#f2e8dd]
+                           active:scale-90 transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+                          d="M12 6V4m0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 14v-2m0 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4zm-8-7h2m12 0h2"/>
+                </svg>
+                <span class="text-[10px] font-medium">设置</span>
+            </button>
+
+        </div>
+    </footer>
+
+</div><!-- /reader-shell -->
+
+<!-- 抽屉/设置控制脚本（轻量内联，避免与 reader.js 模块冲突） -->
+<script>
+/* ── 目录抽屉 ── */
+function openCatalogDrawer() {
+    document.getElementById('drawer-catalog').style.transform = 'translateX(0)';
+    const o = document.getElementById('drawer-overlay');
+    o.style.opacity = '1'; o.style.pointerEvents = 'auto';
+}
+function closeCatalogDrawer() {
+    document.getElementById('drawer-catalog').style.transform = 'translateX(-100%)';
+    const o = document.getElementById('drawer-overlay');
+    o.style.opacity = '0'; o.style.pointerEvents = 'none';
+}
+
+/* ── 设置面板 ── */
+function openSettingsPanel() {
+    document.getElementById('settings-panel').style.transform = 'translateY(0)';
+    const o = document.getElementById('settings-overlay');
+    o.style.opacity = '1'; o.style.pointerEvents = 'auto';
+}
+function closeSettingsPanel() {
+    document.getElementById('settings-panel').style.transform = 'translateY(100%)';
+    const o = document.getElementById('settings-overlay');
+    o.style.opacity = '0'; o.style.pointerEvents = 'none';
+}
+
+/* ── 多背景主题配置 ── */
+const BG_THEMES = {
+    light: { bg: '#fffdf9', text: '#2a2119',  border: '#e2d6c6', isDark: false },
+    sepia: { bg: '#f5ead8', text: '#3b2a1a',  border: '#d6c4a0', isDark: false },
+    green: { bg: '#c7dac5', text: '#1a2e1a',  border: '#9dbf9a', isDark: false },
+    dark:  { bg: '#1d1712', text: '#f2e8dd',  border: '#3b2f25', isDark: true  },
+    gray:  { bg: '#2b2b2b', text: '#e8e8e8',  border: '#444444', isDark: true  },
+};
+
+/**
+ * 设置背景主题，同时维护：
+ *  1. article 内联 background / color / border-color
+ *  2. body[data-theme]   → 控制 CSS 变量 (color.css) 和 Tailwind dark 模式
+ *  3. localStorage.bgTheme
+ *  4. 设置面板色块的选中边框
+ */
+window.setBgTheme = function(name) {
+    const t = BG_THEMES[name] || BG_THEMES.light;
+    const article = document.querySelector('[data-article]');
+    if (article) {
+        article.style.background   = t.bg;
+        article.style.color        = t.text;
+        article.style.borderColor  = t.border;
+        // 同步章节标题分割线颜色
+        const titleEl = article.querySelector('.reader-article-title');
+        if (titleEl) titleEl.style.borderBottomColor = t.border;
+    }
+
+    // 更新 body data-theme，驱动 CSS 变量 & Tailwind dark
+    document.body.dataset.theme = t.isDark ? 'dark' : 'light';
+    localStorage.setItem('bgTheme', name);
+
+    // 更新选中边框高亮
+    document.querySelectorAll('.bg-theme-btn').forEach(btn => {
+        btn.style.outline = btn.dataset.bgTheme === name
+            ? '2px solid #c25b2b'
+            : '2px solid transparent';
+        btn.style.outlineOffset = '2px';
+    });
+};
+
+/* ── 初始化：页面加载时立即应用已保存的背景主题 ── */
+(function initBgTheme() {
+    const saved = localStorage.getItem('bgTheme') || 'light';
+    window.setBgTheme(saved);
+})();
+
+/* ── 字号进度条同步（reader.js 调用） ── */
+window.syncFontBar = function(size, min, max) {
+    const bar = document.getElementById('font-bar');
+    if (bar) bar.style.width = (((size - min) / (max - min)) * 100) + '%';
+};
+
+/* ── 阅读进度条同步（reader.js 调用） ── */
+window.syncReadingProgress = function(pct) {
+    const bar = document.getElementById('reading-progress');
+    if (bar) bar.style.width = (pct * 100) + '%';
+};
+
+/* ══════════════════════════════════════════
+   段落缩进  Para Indent
+   存储：
+     localStorage.indentEnabled  '1' | '0'
+     localStorage.indentChars    数字字符串，默认 '2'
+   ══════════════════════════════════════════ */
+const INDENT_MIN = 0;
+const INDENT_MAX = 8;
+
+/**
+ * 将缩进状态写入 CSS 变量 + 同步 UI
+ * @param {boolean} enabled
+ * @param {number}  chars
+ */
+function applyIndent(enabled, chars) {
+    // 注入 CSS 变量到 :root
+    document.documentElement.style.setProperty(
+        '--para-indent',
+        enabled ? chars + 'em' : '0'
+    );
+
+    /* ── 同步开关按钮外观 ── */
+    const toggle = document.getElementById('indent-toggle');
+    const knob   = document.getElementById('indent-toggle-knob');
+    if (toggle) {
+        toggle.style.backgroundColor = enabled ? '#c25b2b' : '#d4c4b4';
+    }
+    if (knob) {
+        knob.style.transform = enabled ? 'translateX(1.25rem)' : 'translateX(0.125rem)';
+    }
+
+    /* ── 同步字符数行显示/隐藏 ── */
+    const row = document.getElementById('indent-size-row');
+    if (row) {
+        row.style.opacity        = enabled ? '1' : '0.35';
+        row.style.pointerEvents  = enabled ? 'auto' : 'none';
+    }
+
+    /* ── 同步字符数数值显示 ── */
+    const valEl = document.getElementById('indent-val');
+    if (valEl) valEl.textContent = chars;
+
+    /* ── 持久化 ── */
+    localStorage.setItem('indentEnabled', enabled ? '1' : '0');
+    localStorage.setItem('indentChars',   String(chars));
+}
+
+/** 切换开/关 */
+function toggleIndent() {
+    const enabled = localStorage.getItem('indentEnabled') !== '0';  // 默认开
+    const chars   = parseInt(localStorage.getItem('indentChars') || '2', 10);
+    applyIndent(!enabled, chars);
+}
+
+/** 步进字符数（delta = ±1） */
+function changeIndent(delta) {
+    const enabled = localStorage.getItem('indentEnabled') !== '0';
+    const chars   = Math.min(INDENT_MAX,
+                    Math.max(INDENT_MIN,
+                    parseInt(localStorage.getItem('indentChars') || '2', 10) + delta));
+    applyIndent(enabled, chars);
+}
+
+/* ── 初始化 ── */
+(function initIndent() {
+    const enabled = localStorage.getItem('indentEnabled') !== '0';   // 默认开
+    const chars   = parseInt(localStorage.getItem('indentChars') || '2', 10);
+    applyIndent(enabled, chars);
+})();
+</script>
+
+<script type="module" src="js/reader.js"></script>
+</body>
+
+</html>
